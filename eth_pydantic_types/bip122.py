@@ -55,7 +55,10 @@ class Bip122Uri(str):
 
     @classmethod
     def parse(cls, value: str) -> tuple[str, Bip122UriType, str]:
-        protocol_suffix = value.replace(cls.prefix, "")
+        if not value.startswith(cls.prefix):
+            raise Bip122UriFormatError(value)
+
+        protocol_suffix = value.removeprefix(cls.prefix)
         protocol_parsed = protocol_suffix.split("/")
         if len(protocol_parsed) != 3:
             raise Bip122UriFormatError(value)

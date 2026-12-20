@@ -44,3 +44,12 @@ def test_schema():
     assert prop["title"] == "Uri"
     assert prop["examples"] == [EXAMPLE]
     assert prop["pattern"] == "^blockchain://[0-9a-f]{64}/block/[0-9a-f]{64}$"
+
+
+def test_parse_rejects_missing_or_repeated_prefix():
+    h1 = "d4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3"
+    h2 = "752820c0ad7abc1200f9ad42c4adc6fbb4bd44b5bed4667990e64565102c1ba6"
+    with pytest.raises(ValueError):
+        Bip122Uri.parse(f"{h1}/block/{h2}")
+    with pytest.raises(ValueError):
+        Bip122Uri.parse(f"blockchain://blockchain://{h1}/block/{h2}")
