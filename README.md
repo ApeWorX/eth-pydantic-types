@@ -20,8 +20,8 @@ class TransactionData(BaseModel):
 
 
 data = TransactionData(hash_any_size="0x123", sized_hash="0x000123")
-assert isinstance(data.nonce, str)
-assert isinstance(data.gas, str)
+assert data.hash_any_size == "0x0123"
+assert data.sized_hash == "0x000123" + "00" * 29
 ```
 
 ## HexBytes
@@ -42,8 +42,8 @@ class TransactionData(BaseModel):
 
 
 data = TransactionData(hash_any_size="0x123", sized_hash="0x000123")
-assert isinstance(data.nonce, str)
-assert isinstance(data.gas, str)
+assert data.hash_any_size == bytes.fromhex("0123")
+assert data.sized_hash == bytes.fromhex("000123") + bytes(29)
 ```
 
 ## HexInt
@@ -55,7 +55,7 @@ Use `HexInt` in your models:
 
 ```python
 from pydantic import BaseModel
-from eth_pydantic_types import HexInt
+from eth_pydantic_types.hex import HexInt
 
 
 class TransactionData(BaseModel):
@@ -162,12 +162,12 @@ model = MyModel(address="0x" + "ab" * 32)
 
 ## Padding
 
-For types like `HexStr` or `HexBytes`, you can control the padding by using `@field_validator()`.
+For fixed-size types such as `HexStr20` and `HexBytes20`, use `@field_validator()` to override the default padding direction.
 
 ```python
 from pydantic import BaseModel, field_validator
 from eth_pydantic_types import HexStr20, HexBytes20
-from eth_pydantic_types.utils import Pad
+from eth_pydantic_types.utils import PadDirection
 
 
 class MyModel(BaseModel):
@@ -178,10 +178,14 @@ class MyModel(BaseModel):
     @classmethod
     def validate_value(cls, value, info):
         field_type = cls.model_fields[info.field_name].annotation
-        return field_type.__eth_pydantic_validate__(value, pad=Pad.RIGHT)
+        return field_type.__eth_pydantic_validate__(value, pad=PadDirection.RIGHT)
+
+
+model = MyModel(my_str=0x1234, my_bytes=0x1234)
+assert model.my_str == "0x1234" + "00" * 18
+assert model.my_bytes == bytes.fromhex("1234") + bytes(18)
 ```
 
-Else, by default, if you validate integer values, it will pad left.
-Other inputs pad right.
+By default, these types pad integer inputs on the left and other inputs on the right.
 This mirrors Solidity types, like `bytes32`, that automatically pad-right when given smaller values.
 Integer and address types automatically pad-left.
